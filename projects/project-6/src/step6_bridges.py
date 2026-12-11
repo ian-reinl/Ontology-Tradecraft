@@ -153,6 +153,16 @@ def mark_redundant(rows: list[dict], cco: Graph) -> None:
 
 
 # --- Block 6: writing the two bridge files ---------------------------------------------
+TYPES = {"class": OWL.Class, "object property": OWL.ObjectProperty, "datatype property": OWL.DatatypeProperty}
+
+
+def declarations(r: dict) -> list:
+    """Say what kind of term each side is (e.g. 'fibo:Person a owl:Class'). FIBO and CCO already
+    say this; repeating it lets a tool read the bridge file on its own without guessing."""
+    t = TYPES[r["kind"]]
+    return [(URIRef(r["fibo iri"]), RDF.type, t), (URIRef(r["cco iri"]), RDF.type, t)]
+
+
 def write_bridge(path: Path, title: str, comment: str, triples: list) -> None:
     g = Graph()
     g.bind("fibo-ppl", Namespace("https://spec.edmcouncil.org/fibo/ontology/FND/AgentsAndPeople/People/"))
@@ -247,18 +257,20 @@ def main() -> None:
         out_rows += rows
 
     files = {TO_CCO: [], TO_FIBO: []}
+    decls = {TO_CCO: [], TO_FIBO: []}
     for r in out_rows:
         if r["status"] == "accepted":
             path, triple = axiom(r)
             files[path].append(triple)
+            decls[path] += declarations(r)
             r["status"] = f"written to {path.name}"
 
     write_bridge(TO_CCO, "Bridge: FIBO People terms under CCO terms",
                  "FIBO term subClassOf/subPropertyOf CCO term. Leaves the meaning of CCO terms unchanged.",
-                 files[TO_CCO])
+                 files[TO_CCO] + decls[TO_CCO])
     write_bridge(TO_FIBO, "Bridge: CCO terms under FIBO People terms, and equivalences",
                  "CCO term subClassOf/subPropertyOf FIBO term, and equivalentClass/equivalentProperty. "
-                 "These add FIBO meaning to CCO terms.", files[TO_FIBO])
+                 "These add FIBO meaning to CCO terms.", files[TO_FIBO] + decls[TO_FIBO])
     columns = ["fibo label", "kind", "cco label", "verdict", "confidence", "status", "rationale",
                "picked by", "fibo iri", "cco iri"]
     VERDICTS_CSV.parent.mkdir(parents=True, exist_ok=True)

@@ -7,5 +7,8 @@
     rdfs:label "Bridge: CCO terms under FIBO People terms, and equivalences"@en ;
     rdfs:comment "CCO term subClassOf/subPropertyOf FIBO term, and equivalentClass/equivalentProperty. These add FIBO meaning to CCO terms."@en .
 
-fibo-ppl:Person owl:equivalentClass cco:ont00001262 .
+fibo-ppl:Person a owl:Class ;
+    owl:equivalentClass cco:ont00001262 .
+
+cco:ont00001262 a owl:Class .
 
